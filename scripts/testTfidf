@@ -1,0 +1,57 @@
+# scripts/test_tfidf.py
+import sys
+import os
+import numpy as np
+
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+
+from backend.app.services.tfidf_service import tfidf_service
+
+def test_tfidf():
+    print("🧪 Test du service TF-IDF")
+    
+    # 1. Vérifier le modèle
+    print(f"\n1. Modèle TF-IDF:")
+    print(f"   Recettes: {len(tfidf_service.recipe_ids)}")
+    print(f"   Features: {tfidf_service.tfidf_matrix.shape[1]}")
+    
+    if tfidf_service.recipe_ids:
+        # 2. Tester une recette
+        test_id = tfidf_service.recipe_ids[0]
+        print(f"\n2. Test recette {test_id}:")
+        vector = tfidf_service.get_recipe_vector(test_id)
+        if vector is not None:
+            print(f"   Vecteur taille: {len(vector)}")
+            print(f"   Somme: {sum(vector):.3f}")
+            print(f"   Non-zero: {np.count_nonzero(vector)}")
+        else:
+            print("   ❌ Vecteur non trouvé")
+        
+        # 3. Tester un profil utilisateur
+        print(f"\n3. Test profil utilisateur:")
+        user_profile = tfidf_service.calculate_user_profile(
+            liked_recipe_ids=[test_id],
+            time_spent={test_id: 300}  # 5 minutes
+        )
+        if user_profile is not None:
+            print(f"   Profil créé: taille {len(user_profile)}")
+            print(f"   Norme: {np.linalg.norm(user_profile):.3f}")
+        else:
+            print("   ❌ Profil non créé")
+        
+        # 4. Tester les recommandations
+        if user_profile is not None:
+            print(f"\n4. Test recommandations:")
+            similar = tfidf_service.get_similar_recipes(
+                user_profile=user_profile,
+                exclude_recipe_ids=[test_id],
+                limit=5
+            )
+            print(f"   {len(similar)} recettes similaires trouvées")
+            for recipe_id, score in similar[:3]:
+                print(f"   - {recipe_id}: {score:.3f}")
+    
+    print("\n✅ Test terminé")
+
+if __name__ == "__main__":
+    test_tfidf()
